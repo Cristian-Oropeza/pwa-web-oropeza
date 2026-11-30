@@ -63,9 +63,20 @@ export default function LoginForm() {
     if (body.requiere2FA) {
       setRequiere2FA(true);
       router.push("/2fa/verificar");
-    } else {
-      setRequiere2FA(false);
-      router.push("/dashboard");
+      router.refresh();
+      return;
+    }
+    setRequiere2FA(false);
+
+    // Politica: 2FA obligatorio. Si el usuario aun no lo tiene configurado,
+    // va directo al setup forzado; no puede entrar al dashboard hasta activarlo.
+    try {
+      const statusRes = await apiPost<{ activo: boolean }>("/api/v1/auth/2fa/status", {});
+      const yaTiene = Boolean(statusRes.ok && statusRes.data?.activo);
+      router.push(yaTiene ? "/dashboard" : "/perfil/2fa?forzado=1");
+    } catch {
+      // Fallback defensivo: si no pudimos consultar el status, mandamos al setup.
+      router.push("/perfil/2fa?forzado=1");
     }
     router.refresh();
   }

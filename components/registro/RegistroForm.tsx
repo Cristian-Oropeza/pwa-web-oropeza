@@ -11,6 +11,13 @@ import Stack from "@mui/material/Stack";
 import Button from "@mui/material/Button";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogActions from "@mui/material/DialogActions";
+import Typography from "@mui/material/Typography";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import { apiPost } from "@/lib/api-client";
 import type { ClienteAltaRequest, ClienteAltaResponse } from "@/lib/types";
 import {
@@ -31,34 +38,66 @@ const PASOS = [
 ];
 
 /**
- * Orquestador del registro publico. Usa un unico react-hook-form con
- * validacion progresiva por paso. En el ultimo paso envia el request al
- * backend via /api/proxy/api/v1/clientes/registrar.
+ * Orquestador del registro publico. Un unico react-hook-form con validacion
+ * en tiempo real (mode onChange). En el paso 2 valida contra el backend que
+ * el correo no este ya tomado antes de avanzar. Al final muestra una pantalla
+ * de exito que el usuario cierra manualmente.
  */
 export default function RegistroForm() {
   const router = useRouter();
   const [paso, setPaso] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [verificandoCorreo, setVerificandoCorreo] = useState(false);
   const [cuentaCreada, setCuentaCreada] = useState<ClienteAltaResponse | null>(null);
+  const [confirmarCancelar, setConfirmarCancelar] = useState(false);
 
   const methods = useForm<RegistroFormValues>({
     resolver: zodResolver(registroSchema),
-    mode: "onChange",
+    mode: "onChange", // validacion tiempo real en todos los campos
     defaultValues: {
       segundoNombre: "",
       telefonoAlterno: "",
       numeroInterior: "",
+      empresa: "",
       pais: "MEXICO",
       nacionalidad: "MEXICANA",
       estadoNacimiento: "",
     } as Partial<RegistroFormValues> as RegistroFormValues,
   });
 
+  /** Verifica contra el backend si el correo ya existe. */
+  async function correoYaExiste(correo: string): Promise<boolean> {
+    setVerificandoCorreo(true);
+    try {
+      const res = await apiPost<{ existe: boolean }>(
+        "/api/v1/clientes/existe-correo", { correo }
+      );
+      return Boolean(res.ok && res.data?.existe);
+    } finally {
+      setVerificandoCorreo(false);
+    }
+  }
+
   async function siguiente() {
     setServerError(null);
     const campos = CAMPOS_POR_PASO[paso];
     const ok = await methods.trigger(campos as any, { shouldFocus: true });
-    if (ok) setPaso((p) => p + 1);
+    if (!ok) return;
+
+    // En el paso de contacto (indice 1), validar unicidad del correo antes de avanzar.
+    if (paso === 1) {
+      const correo = (methods.getValues("correo") ?? "").toLowerCase().trim();
+      const existe = await correoYaExiste(correo);
+      if (existe) {
+        methods.setError("correo", {
+          type: "manual",
+          message: "Este correo ya esta registrado. Usa otro o inicia sesion.",
+        });
+        return;
+      }
+    }
+
+    setPaso((p) => p + 1);
   }
 
   function atras() {
@@ -83,7 +122,7 @@ export default function RegistroForm() {
       telefonoMovil: values.telefonoMovil,
       telefonoAlterno: values.telefonoAlterno?.trim() || null,
       ocupacion: values.ocupacion,
-      empresa: values.empresa.trim(),
+      empresa: values.empresa?.trim() || "",
       rangoIngreso: values.rangoIngreso,
       password: values.password,
       domicilio: {
@@ -103,18 +142,29 @@ export default function RegistroForm() {
       return;
     }
     setCuentaCreada(res.data);
-    // Redirect a login con correo pre-llenado despues de 2s
-    setTimeout(() => {
-      router.push(`/login?correo=${encodeURIComponent(body.correo)}`);
-    }, 2000);
   }
 
+  // ----- Pantalla de exito manual (usuario decide cuando ir al login) -----
   if (cuentaCreada) {
+    const correoCreado = cuentaCreada.correo;
     return (
-      <Alert severity="success" sx={{ fontSize: "1rem" }}>
-        <strong>Tu cuenta #{cuentaCreada.cuenta.numeroCuenta}</strong> fue
-        creada. Te mandaremos al inicio de sesion...
-      </Alert>
+      <Stack spacing={3} alignItems="center" sx={{ textAlign: "center", py: 2 }}>
+        <CheckCircleOutlineIcon color="success" sx={{ fontSize: 72 }} />
+        <Typography variant="h5" fontWeight={700}>
+          Tu cuenta esta lista
+        </Typography>
+        <Typography variant="body1">
+          Numero de cuenta: <strong>{cuentaCreada.cuenta.numeroCuenta}</strong>
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Ya puedes iniciar sesion con <strong>{correoCreado}</strong>.
+        </Typography>
+        <Button variant="contained" size="large" onClick={() =>
+          router.push(`/login?correo=${encodeURIComponent(correoCreado)}`)
+        }>
+          Ir a iniciar sesion
+        </Button>
+      </Stack>
     );
   }
 
@@ -139,19 +189,45 @@ export default function RegistroForm() {
 
         {serverError && <Alert severity="error">{serverError}</Alert>}
 
-        <Stack direction="row" spacing={2} justifyContent="space-between">
-          <Button variant="text" onClick={atras} disabled={paso === 0 || methods.formState.isSubmitting}>
-            Atras
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} justifyContent="space-between">
+          <Button color="inherit" onClick={() => setConfirmarCancelar(true)}
+            disabled={methods.formState.isSubmitting}>
+            Cancelar registro
           </Button>
-          {!esUltimo && (
-            <Button variant="contained" onClick={siguiente}>Siguiente</Button>
-          )}
-          {esUltimo && (
-            <Button variant="contained" type="submit" disabled={methods.formState.isSubmitting}>
-              {methods.formState.isSubmitting ? "Registrando..." : "Crear mi cuenta"}
+          <Stack direction="row" spacing={1}>
+            <Button variant="text" onClick={atras}
+              disabled={paso === 0 || methods.formState.isSubmitting || verificandoCorreo}>
+              Atras
             </Button>
-          )}
+            {!esUltimo && (
+              <Button variant="contained" onClick={siguiente} disabled={verificandoCorreo}>
+                {verificandoCorreo ? "Verificando..." : "Siguiente"}
+              </Button>
+            )}
+            {esUltimo && (
+              <Button variant="contained" type="submit" disabled={methods.formState.isSubmitting}>
+                {methods.formState.isSubmitting ? "Registrando..." : "Crear mi cuenta"}
+              </Button>
+            )}
+          </Stack>
         </Stack>
+
+        {/* Dialogo de confirmacion al cancelar */}
+        <Dialog open={confirmarCancelar} onClose={() => setConfirmarCancelar(false)}>
+          <DialogTitle>Cancelar el registro?</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Si cancelas, perderas los datos que llevas capturados y regresaras
+              a la pantalla de inicio de sesion.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setConfirmarCancelar(false)}>Seguir llenando</Button>
+            <Button color="error" variant="contained" onClick={() => router.push("/login")}>
+              Si, cancelar
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Stack>
     </FormProvider>
   );

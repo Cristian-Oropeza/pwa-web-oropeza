@@ -24,6 +24,11 @@ import { generarCurp, generarRfc, recalcularCurpVerificador } from "@/lib/curp-r
  * el digito verificador (char 18).
  */
 export default function Paso1DatosPersonales() {
+  // Maximo = hoy - 18 anios. El input date no deja escoger una fecha posterior.
+  const hoy = new Date();
+  const maxFechaNac = new Date(hoy.getFullYear() - 18, hoy.getMonth(), hoy.getDate())
+    .toISOString().slice(0, 10);
+
   const { register, watch, setValue, trigger, formState: { errors } } = useFormContext<RegistroFormValues>();
 
   const nombre = watch("nombre") ?? "";
@@ -104,8 +109,10 @@ export default function Paso1DatosPersonales() {
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField fullWidth type="date" label="Fecha de nacimiento *"
             InputLabelProps={{ shrink: true }}
+            inputProps={{ max: maxFechaNac }}
             {...register("fechaNacimiento")}
-            error={!!errors.fechaNacimiento} helperText={errors.fechaNacimiento?.message} />
+            error={!!errors.fechaNacimiento}
+            helperText={errors.fechaNacimiento?.message ?? "Debes ser mayor de edad"} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField fullWidth select label="Sexo *" value={watch("sexo") ?? ""}

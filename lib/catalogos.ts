@@ -9,8 +9,12 @@ export type Sexo = "MASCULINO" | "FEMENINO" | "OTRO";
 export type EstadoCivil = "SOLTERO" | "CASADO" | "DIVORCIADO" | "VIUDO" | "UNION_LIBRE";
 export type Nacionalidad = "MEXICANA" | "COLOMBIANA" | "ESPANOLA" | "OTRA";
 export type Ocupacion =
-  | "EMPLEADO" | "ESTUDIANTE" | "INDEPENDIENTE" | "EMPRESARIO"
-  | "JUBILADO" | "HOGAR" | "DESEMPLEADO" | "OTRO";
+  | "ESTUDIANTE" | "JUBILADO" | "DESEMPLEADO" | "OTRO"
+  | "ABOGADO" | "ARQUITECTO" | "CONTADOR" | "DISENADOR"
+  | "MEDICO" | "ENFERMERO" | "PSICOLOGO" | "DENTISTA"
+  | "INGENIERO" | "DESARROLLADOR" | "ADMINISTRADOR" | "MAESTRO"
+  | "PROFESOR" | "CHEF" | "COMERCIANTE" | "VETERINARIO"
+  | "PERIODISTA" | "TECNICO" | "ARTISTA";
 export type RangoIngreso =
   | "MENOS_5K" | "DE_5K_A_10K" | "DE_10K_A_20K"
   | "DE_20K_A_50K" | "DE_50K_A_100K" | "MAS_100K";
@@ -43,14 +47,35 @@ export const NACIONALIDAD_OPCIONES: OpcionCatalogo<Nacionalidad>[] = [
   { value: "OTRA", label: "Otra" },
 ];
 
+/**
+ * Ocupacion = estado o profesion. Las 4 primeras son estados de actividad
+ * (no implican profesion); el resto son profesiones comunes. Orden: estados
+ * primero, luego profesiones en orden alfabetico para que sean faciles de
+ * encontrar en el dropdown.
+ */
 export const OCUPACION_OPCIONES: OpcionCatalogo<Ocupacion>[] = [
-  { value: "EMPLEADO", label: "Empleado(a)" },
   { value: "ESTUDIANTE", label: "Estudiante" },
-  { value: "INDEPENDIENTE", label: "Independiente / Freelance" },
-  { value: "EMPRESARIO", label: "Empresario(a)" },
   { value: "JUBILADO", label: "Jubilado(a) / Pensionado(a)" },
-  { value: "HOGAR", label: "Hogar" },
   { value: "DESEMPLEADO", label: "Desempleado(a)" },
+  { value: "ABOGADO", label: "Abogado(a)" },
+  { value: "ADMINISTRADOR", label: "Administrador(a)" },
+  { value: "ARQUITECTO", label: "Arquitecto(a)" },
+  { value: "ARTISTA", label: "Artista" },
+  { value: "CHEF", label: "Chef / Cocinero(a)" },
+  { value: "COMERCIANTE", label: "Comerciante" },
+  { value: "CONTADOR", label: "Contador(a)" },
+  { value: "DENTISTA", label: "Dentista" },
+  { value: "DESARROLLADOR", label: "Desarrollador(a) de software" },
+  { value: "DISENADOR", label: "Disenador(a)" },
+  { value: "ENFERMERO", label: "Enfermero(a)" },
+  { value: "INGENIERO", label: "Ingeniero(a)" },
+  { value: "MAESTRO", label: "Maestro(a)" },
+  { value: "MEDICO", label: "Medico(a)" },
+  { value: "PERIODISTA", label: "Periodista" },
+  { value: "PROFESOR", label: "Profesor(a) universitario(a)" },
+  { value: "PSICOLOGO", label: "Psicologo(a)" },
+  { value: "TECNICO", label: "Tecnico(a)" },
+  { value: "VETERINARIO", label: "Veterinario(a)" },
   { value: "OTRO", label: "Otro" },
 ];
 

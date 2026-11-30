@@ -72,10 +72,17 @@ export const paso1Schema = z.object({
 
 // --- Paso 2: contacto ----------------------------------------------------
 export const paso2Schema = z.object({
-  correo: z.string().trim().toLowerCase().min(1).max(100)
-    .email("Formato de correo invalido"),
-  telefonoMovil: z.string().trim().regex(/^\d{10}$/, "Debe tener 10 digitos"),
-  telefonoAlterno: z.string().trim().regex(/^\d{10}$/, "Debe tener 10 digitos").optional().or(z.literal("")),
+  correo: z.string().trim().toLowerCase().min(1, "El correo es obligatorio").max(100)
+    .email("Formato de correo invalido")
+    .refine((v) => v.endsWith("@gmail.com"), "Por ahora solo aceptamos cuentas de gmail.com"),
+  telefonoMovil: z.string().trim()
+    .min(1, "El telefono es obligatorio")
+    .refine((v) => /^\d+$/.test(v), "Solo se permiten numeros, sin espacios ni guiones")
+    .refine((v) => v.length === 10, "El telefono debe tener exactamente 10 digitos"),
+  telefonoAlterno: z.string().trim()
+    .refine((v) => v === "" || /^\d+$/.test(v), "Solo se permiten numeros, sin espacios ni guiones")
+    .refine((v) => v === "" || v.length === 10, "El telefono debe tener exactamente 10 digitos")
+    .optional().or(z.literal("")),
 });
 
 // --- Paso 3: domicilio ---------------------------------------------------
@@ -85,9 +92,16 @@ export const paso3Schema = z.object({
   estado: z.string().trim().min(2, "Falta el estado").max(60),
   municipio: z.string().trim().min(2, "Falta el municipio").max(80),
   colonia: z.string().trim().min(2, "Selecciona una colonia").max(80),
-  calle: z.string().trim().min(2, "Falta la calle").max(120),
-  numeroExterior: z.string().trim().min(1, "Falta el numero exterior").max(10),
-  numeroInterior: z.string().trim().max(10).optional().or(z.literal("")),
+  calle: z.string().trim().min(2, "Falta la calle").max(120)
+    .regex(/^[A-Za-z0-9\u00c0-\u017f \.\,#\-]+$/,
+      "Solo letras, numeros, espacios y los simbolos . , # -"),
+  numeroExterior: z.string().trim().min(1, "Falta el numero exterior").max(10)
+    .regex(/^\d{1,9}[A-Za-z]?$/,
+      "Solo numeros (y opcionalmente una letra al final, p. ej. 123A)"),
+  numeroInterior: z.string().trim().max(10)
+    .refine((v) => v === "" || /^[A-Za-z0-9\-]{1,10}$/.test(v),
+      "Solo letras, numeros y guion")
+    .optional().or(z.literal("")),
 }).superRefine((data, ctx) => {
   const largo = PAIS_CP_LARGO[data.pais as PaisDomicilio];
   const regex = new RegExp(`^\\d{${largo}}$`);
@@ -102,8 +116,15 @@ export const paso3Schema = z.object({
 
 // --- Paso 4: laboral -----------------------------------------------------
 export const paso4Schema = z.object({
-  ocupacion: z.enum(["EMPLEADO", "ESTUDIANTE", "INDEPENDIENTE", "EMPRESARIO", "JUBILADO", "HOGAR", "DESEMPLEADO", "OTRO"]),
-  empresa: z.string().trim().min(2, "Minimo 2 caracteres").max(100),
+  ocupacion: z.enum([
+    "ESTUDIANTE", "JUBILADO", "DESEMPLEADO", "OTRO",
+    "ABOGADO", "ARQUITECTO", "CONTADOR", "DISENADOR",
+    "MEDICO", "ENFERMERO", "PSICOLOGO", "DENTISTA",
+    "INGENIERO", "DESARROLLADOR", "ADMINISTRADOR", "MAESTRO",
+    "PROFESOR", "CHEF", "COMERCIANTE", "VETERINARIO",
+    "PERIODISTA", "TECNICO", "ARTISTA"
+  ]),
+  empresa: z.string().trim().max(100, "Maximo 100 caracteres").optional().or(z.literal("")),
   rangoIngreso: z.enum(["MENOS_5K", "DE_5K_A_10K", "DE_10K_A_20K", "DE_20K_A_50K", "DE_50K_A_100K", "MAS_100K"]),
 });
 

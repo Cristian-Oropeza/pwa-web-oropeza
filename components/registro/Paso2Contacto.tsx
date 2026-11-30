@@ -13,17 +13,17 @@ export default function Paso2Contacto() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 12 }}>
           <TextField fullWidth type="email" label="Correo *" {...register("correo")}
-            error={!!errors.correo} helperText={errors.correo?.message ?? "Lo usaras para iniciar sesion"} />
+            error={!!errors.correo} helperText={errors.correo?.message ?? "Solo cuentas @gmail.com"} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField fullWidth label="Telefono movil *" inputProps={{ maxLength: 10, inputMode: "numeric" }}
             {...register("telefonoMovil")}
-            error={!!errors.telefonoMovil} helperText={errors.telefonoMovil?.message ?? "10 digitos"} />
+            error={!!errors.telefonoMovil} helperText={errors.telefonoMovil?.message ?? "Solo numeros, exactamente 10 digitos"} />
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
           <TextField fullWidth label="Telefono alterno" inputProps={{ maxLength: 10, inputMode: "numeric" }}
             {...register("telefonoAlterno")}
-            error={!!errors.telefonoAlterno} helperText={errors.telefonoAlterno?.message ?? "Opcional"} />
+            error={!!errors.telefonoAlterno} helperText={errors.telefonoAlterno?.message ?? "Opcional. Solo numeros, 10 digitos"} />
         </Grid>
       </Grid>
     </Stack>

@@ -160,11 +160,13 @@ export default function Paso3Domicilio() {
         {/* 4) Resto del domicilio */}
         <Grid size={{ xs: 12, sm: 7 }}>
           <TextField fullWidth label="Calle *" {...register("calle")}
-            error={!!errors.calle} helperText={errors.calle?.message} />
+            error={!!errors.calle}
+            helperText={errors.calle?.message ?? "Letras, numeros, espacios y . , # -"} />
         </Grid>
         <Grid size={{ xs: 6, sm: 3 }}>
           <TextField fullWidth label="No. exterior *" {...register("numeroExterior")}
-            error={!!errors.numeroExterior} helperText={errors.numeroExterior?.message} />
+            error={!!errors.numeroExterior}
+            helperText={errors.numeroExterior?.message ?? "Solo numeros, opcional letra al final"} />
         </Grid>
         <Grid size={{ xs: 6, sm: 2 }}>
           <TextField fullWidth label="No. interior" {...register("numeroInterior")}

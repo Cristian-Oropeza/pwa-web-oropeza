@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -14,14 +15,16 @@ import { apiPost } from "@/lib/api-client";
 import { Totp2FASetupResponse, Totp2FAStatusResponse } from "@/lib/types";
 import ScratchCodesPanel from "./ScratchCodesPanel";
 import TotpActivateForm from "./TotpActivateForm";
-import TotpDeactivateDialog from "./TotpDeactivateDialog";
 
 /**
  * Orquesta los estados posibles del 2FA:
  *  - CHECKING: consultando /auth/2fa/status al montar
- *  - IDLE: no esta activo (muestra "Configurar 2FA")
- *  - SETUP: setup iniciado (QR + scratch + input de codigo)
- *  - ACTIVO: ya esta activado (muestra "Desactivar 2FA")
+ *  - IDLE:     no esta activo (muestra "Configurar 2FA")
+ *  - SETUP:    setup iniciado (QR + scratch + input de codigo)
+ *  - ACTIVO:   ya esta activado (sin boton de desactivar: politica nueva)
+ *
+ * Si la URL trae ?forzado=1, al activar el 2FA redirige automatico al
+ * dashboard porque el usuario venia del flujo post-login obligatorio.
  */
 type State =
   | { kind: "checking" }
@@ -32,25 +35,23 @@ type State =
   | { kind: "error"; mensaje: string };
 
 export default function TotpSetupFlow() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const forzado = searchParams.get("forzado") === "1";
   const [state, setState] = useState<State>({ kind: "checking" });
-  const [deactivateOpen, setDeactivateOpen] = useState(false);
 
-  // Al montar: consultar si el 2FA ya esta activo
   useEffect(() => {
     let cancelado = false;
     (async () => {
       const res = await apiPost<Totp2FAStatusResponse>("/api/v1/auth/2fa/status");
       if (cancelado) return;
       if (!res.ok) {
-        // Si la consulta falla, caemos a idle para que el user pueda intentar
         setState({ kind: "idle" });
         return;
       }
       setState(res.data?.activo ? { kind: "activo" } : { kind: "idle" });
     })();
-    return () => {
-      cancelado = true;
-    };
+    return () => { cancelado = true; };
   }, []);
 
   async function handleStartSetup() {
@@ -61,10 +62,7 @@ export default function TotpSetupFlow() {
         setState({ kind: "activo", mensaje: "El 2FA ya estaba activado en tu cuenta." });
         return;
       }
-      setState({
-        kind: "error",
-        mensaje: res.error?.mensaje ?? "No se pudo iniciar el setup de 2FA",
-      });
+      setState({ kind: "error", mensaje: res.error?.mensaje ?? "No se pudo iniciar el setup de 2FA" });
       return;
     }
     setState({ kind: "setup", data: res.data! });
@@ -73,14 +71,13 @@ export default function TotpSetupFlow() {
   function handleActivated() {
     setState({
       kind: "activo",
-      mensaje:
-        "2FA activado correctamente. La proxima vez que inicies sesion te pedira el codigo.",
+      mensaje: "2FA activado correctamente. La proxima vez que inicies sesion te pedira el codigo.",
     });
-  }
-
-  function handleDeactivated() {
-    setDeactivateOpen(false);
-    setState({ kind: "idle" });
+    // Si venia del flujo forzado, saca al usuario del limbo y mandalo al dashboard.
+    if (forzado) {
+      router.replace("/dashboard");
+      router.refresh();
+    }
   }
 
   if (state.kind === "checking" || state.kind === "loading") {
@@ -106,19 +103,15 @@ export default function TotpSetupFlow() {
         <CardContent>
           <Stack spacing={3}>
             {state.kind === "error" && <Alert severity="error">{state.mensaje}</Alert>}
-
             <Stack direction="row" spacing={2} alignItems="center">
               <LockOpenIcon color="warning" />
               <Typography variant="h6">2FA desactivado</Typography>
             </Stack>
-
             <Typography variant="body2" color="text.secondary">
               Activa el 2FA para que al iniciar sesion ademas de tu contrasenia
-              se te pida un codigo de 6 digitos que cambia cada 30 segundos.
-              Necesitaras una app autenticadora en tu celular como Google
-              Authenticator, Microsoft Authenticator o Authy.
+              se te pida un codigo de 6 digitos. Necesitaras una app autenticadora
+              como Google Authenticator, Microsoft Authenticator o Authy.
             </Typography>
-
             <div>
               <Button variant="contained" size="large" onClick={handleStartSetup}>
                 Configurar 2FA
@@ -137,7 +130,7 @@ export default function TotpSetupFlow() {
           <CardContent>
             <Stack spacing={3}>
               <Typography variant="h6" fontWeight={600}>
-                Paso 1 — Escanea este codigo QR
+                Paso 1 - Escanea este codigo QR
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Abre tu app autenticadora y escanea el codigo. Se agregara una
@@ -148,12 +141,9 @@ export default function TotpSetupFlow() {
                   src={state.data.qrImageDataUri}
                   alt="QR de configuracion 2FA"
                   style={{
-                    width: 280,
-                    height: 280,
-                    border: "1px solid #e0e0e0",
-                    borderRadius: 8,
-                    padding: 12,
-                    background: "#fff",
+                    width: 280, height: 280,
+                    border: "1px solid #e0e0e0", borderRadius: 8,
+                    padding: 12, background: "#fff",
                   }}
                 />
               </div>
@@ -167,12 +157,11 @@ export default function TotpSetupFlow() {
           <CardContent>
             <Stack spacing={2}>
               <Typography variant="h6" fontWeight={600}>
-                Paso 2 — Confirma con un codigo
+                Paso 2 - Confirma con un codigo
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Ingresa el codigo de 6 digitos que te muestra la app para
-                terminar la activacion. El 2FA no quedara activo hasta que
-                confirmes aqui.
+                terminar la activacion.
               </Typography>
               <TotpActivateForm onActivated={handleActivated} />
             </Stack>
@@ -183,38 +172,28 @@ export default function TotpSetupFlow() {
   }
 
   // state.kind === "activo"
+  // Sin boton de desactivar: politica nueva (2FA obligatorio).
   return (
-    <>
-      <Card>
-        <CardContent>
-          <Stack spacing={3}>
-            {state.mensaje && <Alert severity="success">{state.mensaje}</Alert>}
-            <Stack direction="row" spacing={2} alignItems="center">
-              <LockIcon color="success" />
-              <Typography variant="h6">2FA activado</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              Tu cuenta esta protegida. En cada login tendras que ingresar el
-              codigo de 6 digitos que genera tu app autenticadora.
-            </Typography>
-            <div>
-              <Button
-                variant="outlined"
-                color="error"
-                onClick={() => setDeactivateOpen(true)}
-              >
-                Desactivar 2FA
-              </Button>
-            </div>
+    <Card>
+      <CardContent>
+        <Stack spacing={3}>
+          {state.mensaje && <Alert severity="success">{state.mensaje}</Alert>}
+          <Stack direction="row" spacing={2} alignItems="center">
+            <LockIcon color="success" />
+            <Typography variant="h6">2FA activado</Typography>
           </Stack>
-        </CardContent>
-      </Card>
-
-      <TotpDeactivateDialog
-        open={deactivateOpen}
-        onCancel={() => setDeactivateOpen(false)}
-        onSuccess={handleDeactivated}
-      />
-    </>
+          <Typography variant="body2" color="text.secondary">
+            Tu cuenta esta protegida. En cada login tendras que ingresar el
+            codigo de 6 digitos que genera tu app autenticadora. La desactivacion
+            no esta disponible mientras la politica de seguridad la exija.
+          </Typography>
+          <div>
+            <Button variant="contained" onClick={() => router.push("/dashboard")}>
+              Ir al panel
+            </Button>
+          </div>
+        </Stack>
+      </CardContent>
+    </Card>
   );
 }

@@ -21,9 +21,9 @@ export default function Paso4Laboral() {
           </TextField>
         </Grid>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <TextField fullWidth label="Empresa o institucion *" {...register("empresa")}
+          <TextField fullWidth label="Empresa o institucion" {...register("empresa")}
             error={!!errors.empresa}
-            helperText={errors.empresa?.message ?? "Nombre de tu empresa, escuela o 'Hogar' si aplica"} />
+            helperText={errors.empresa?.message ?? "Opcional. Djalo vacio si no aplica."} />
         </Grid>
         <Grid size={{ xs: 12 }}>
           <TextField fullWidth select label="Rango de ingreso mensual *" value={watch("rangoIngreso") ?? ""}
