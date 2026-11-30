@@ -8,7 +8,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'", // MUI/emotion requiere esto
   "img-src 'self' data: blob:", // data: para el QR del 2FA
   "font-src 'self' data:",
-  "connect-src 'self'", // solo mismo origen (proxy -> backend va server-side)
+  "connect-src 'self' https://postali.app", // Postali para auto-fill de domicilio por CP
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

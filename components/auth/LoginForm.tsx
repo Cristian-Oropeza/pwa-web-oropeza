@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
@@ -28,11 +30,16 @@ export default function LoginForm() {
   const [duplicada, setDuplicada] = useState<SesionDuplicadaBody | null>(null);
   const [credentialsForRetry, setCredentialsForRetry] = useState<LoginFormValues | null>(null);
 
+  const searchParams = useSearchParams();
+  const correoInicial = searchParams.get("correo") ?? "";
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { correo: correoInicial, password: "" },
+  });
 
   async function doLogin(values: LoginFormValues, forceLogin = false) {
     setServerError(null);
@@ -96,6 +103,10 @@ export default function LoginForm() {
           </Button>
         </Stack>
       </form>
+
+      <Typography variant="body2" align="center" sx={{ mt: 2 }}>
+        No tienes cuenta? <Link href="/registrar">Crea una</Link>
+      </Typography>
 
       <SessionDuplicateDialog
         open={Boolean(duplicada)}

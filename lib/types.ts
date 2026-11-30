@@ -229,3 +229,57 @@ export interface MiCompraResponse {
   numAutorizacion: number | null;
   fechaConfirmacion: string | null;
 }
+
+
+// ====================== Registro publico de cliente ======================
+
+import type {
+  Sexo, EstadoCivil, Nacionalidad, Ocupacion, RangoIngreso, PaisDomicilio, RolCliente
+} from "@/lib/catalogos";
+
+export interface DomicilioDto {
+  calle: string;
+  numeroExterior: string;
+  numeroInterior?: string | null;
+  colonia: string;
+  municipio: string;
+  estado: string;
+  codigoPostal: string;
+  pais: PaisDomicilio;
+}
+
+export interface ClienteAltaRequest {
+  nombre: string;
+  segundoNombre?: string | null;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+  fechaNacimiento: string; // ISO yyyy-MM-dd
+  curp: string;
+  rfc: string;
+  sexo: Sexo;
+  nacionalidad: Nacionalidad;
+  estadoCivil: EstadoCivil;
+  correo: string;
+  telefonoMovil: string;
+  telefonoAlterno?: string | null;
+  ocupacion: Ocupacion;
+  empresa: string;
+  rangoIngreso: RangoIngreso;
+  password: string;
+  domicilio: DomicilioDto;
+}
+
+export interface ClienteAltaResponse {
+  id: number;
+  nombreCompleto: string;
+  correo: string;
+  activo: boolean;
+  cuenta: CuentaResponse;
+  creado: boolean;
+  fechaCreacion: string;
+}
+
+/** Extiende la respuesta de login con el rol, ya expuesto por el backend. */
+export interface LoginResponseConRol extends LoginResponse {
+  rol?: RolCliente;
+}

@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 const COOKIE_ACCESS_TOKEN = "pwa_access_token";
 const COOKIE_PRE_AUTH_TOKEN = "pwa_pre_auth_token";
 
-const PUBLIC_PATHS = ["/login"];
+const PUBLIC_PATHS = ["/login", "/registrar"];
 const TWO_FA_PATH = "/2fa/verificar";
 
 export function middleware(req: NextRequest) {
