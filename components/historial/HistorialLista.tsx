@@ -26,6 +26,10 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import ProductoLogo from "@/components/catalogo/ProductoLogo";
+import TicketCompra from "@/components/ticket/TicketCompra";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { apiPost } from "@/lib/api-client";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -40,6 +44,7 @@ export default function HistorialLista() {
   const [data, setData] = useState<PageResponse<MiCompraResponse> | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [seleccionada, setSeleccionada] = useState<MiCompraResponse | null>(null);
 
   // Evita que una peticion vieja sobrescriba una nueva.
   const reqIdRef = useRef(0);
@@ -75,6 +80,7 @@ export default function HistorialLista() {
   const items = data?.content ?? [];
 
   return (
+    <>
     <Stack spacing={3}>
       <Box>
         <Typography variant="h4" component="h1" fontWeight={700}>
@@ -151,7 +157,8 @@ export default function HistorialLista() {
               </TableHead>
               <TableBody>
                 {items.map((c) => (
-                  <TableRow key={c.id} hover>
+                  <TableRow key={c.id} hover sx={{ cursor: "pointer" }}
+                    onClick={() => setSeleccionada(c)}>
                     <TableCell>{formatDateTime(c.fechaConfirmacion)}</TableCell>
                     <TableCell>
                       <Stack direction="row" spacing={1} alignItems="center">
@@ -200,5 +207,20 @@ export default function HistorialLista() {
         </>
       )}
     </Stack>
+
+    <Dialog open={Boolean(seleccionada)} onClose={() => setSeleccionada(null)}
+      maxWidth="sm" fullWidth aria-labelledby="dlg-ticket-historial">
+      {seleccionada && (
+        <>
+          <DialogContent sx={{ p: 0, bgcolor: "background.default" }}>
+            <TicketCompra tx={seleccionada} />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setSeleccionada(null)}>Cerrar</Button>
+          </DialogActions>
+        </>
+      )}
+    </Dialog>
+    </>
   );
 }

@@ -24,6 +24,7 @@ import HomeIcon from "@mui/icons-material/Home";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import HistoryIcon from "@mui/icons-material/History";
 import DevicesIcon from "@mui/icons-material/Devices";
+import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { apiPost } from "@/lib/api-client";
@@ -42,6 +43,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: "Inicio", href: "/dashboard", icon: <HomeIcon /> },
   { label: "Catalogo", href: "/dashboard/catalogo", icon: <ShoppingCartIcon /> },
+  { label: "Cuentas", href: "/dashboard/cuentas", icon: <AccountBalanceIcon /> },
   { label: "Historial", href: "/dashboard/historial", icon: <HistoryIcon /> },
   { label: "Sesiones", href: "/dashboard/sesiones", icon: <DevicesIcon /> },
   { label: "Mi perfil", href: "/perfil", icon: <AccountCircleIcon /> },

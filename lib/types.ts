@@ -137,6 +137,7 @@ export interface CatalogoProducto {
   moneda: string;
   activo: boolean;
   imagenUrl: string | null;
+  legend?: string | null;
   /** ISO-8601, puede ser null si nunca sincronizo. */
   fechaSincronizacion: string | null;
 }

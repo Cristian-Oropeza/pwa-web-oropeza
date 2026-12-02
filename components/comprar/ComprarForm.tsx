@@ -34,6 +34,7 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
+import TicketCompra from "@/components/ticket/TicketCompra";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -262,11 +263,9 @@ export default function ComprarForm({ productoId }: Props) {
         return;
       }
       if (tx.estado === "RECHAZADA") {
-        setFase({
-          tipo: "error",
-          mensaje: "La operacion fue rechazada por el proveedor. Tu saldo fue devuelto.",
-          detalles: tx.textoProveedor ? [tx.textoProveedor] : undefined,
-        });
+        // Rechazada = estado final con comprobante util (UPC, motivo, referencia).
+        // Mostramos el TicketCompra que pinta el banner rojo con el motivo.
+        setFase({ tipo: "exito", transaccion: tx });
         regenerarIdempotency();
         return;
       }
@@ -309,11 +308,7 @@ export default function ComprarForm({ productoId }: Props) {
             return;
           }
           if (tx.estado === "RECHAZADA") {
-            setFase({
-              tipo: "error",
-              mensaje: "La operacion fue rechazada por el proveedor. Tu saldo fue devuelto.",
-              detalles: tx.textoProveedor ? [tx.textoProveedor] : undefined,
-            });
+            setFase({ tipo: "exito", transaccion: tx });
             regenerarIdempotency();
             return;
           }
@@ -356,23 +351,34 @@ export default function ComprarForm({ productoId }: Props) {
 
     const res = await apiPost<TransaccionResponse>("/api/v1/transacciones", body);
 
-    // 200, 202 o 409 (duplicada -> tx previa) pueden traer TransaccionResponse util.
+    // 200, 202 o 409 (duplicada -> tx previa) traen TransaccionResponse en data.
     if (res.ok && res.data) {
       procesarRespuesta(res.data, res.status);
       return;
     }
     if (res.status === 409 && res.data) {
-      // Por como responde el backend, el 409 de idempotencia incluye la tx previa.
       procesarRespuesta(res.data, res.status);
       return;
     }
-    // Error real
+
+    // Caso especial: el backend devuelve 422 con el body completo de la tx cuando
+    // GestoPago la rechaza (estado=RECHAZADA, trae UPC, referencia, motivo). El
+    // api-client manda ese body a res.error en vez de res.data. Lo detectamos
+    // por el campo "estado" y lo procesamos como transaccion valida para que el
+    // usuario vea el ticket con el motivo del rechazo.
+    const errorBody = res.error as unknown as Partial<TransaccionResponse> | undefined;
+    if (errorBody && typeof errorBody.estado === "string"
+        && typeof errorBody.referenciaOperacion === "string") {
+      procesarRespuesta(errorBody as TransaccionResponse, res.status);
+      return;
+    }
+
+    // Error real sin cuerpo de transaccion
     const mensaje = res.error?.mensaje ?? "No se pudo procesar la compra.";
     const detalles = Array.isArray(res.error?.detalles)
       ? (res.error.detalles as string[])
       : undefined;
     setFase({ tipo: "error", mensaje, detalles });
-    // Error no-idempotente: nueva intencion.
     regenerarIdempotency();
   }
 
@@ -628,39 +634,36 @@ export default function ComprarForm({ productoId }: Props) {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog de exito */}
-      <Dialog open={fase.tipo === "exito"} aria-labelledby="dlg-exito">
-        <DialogTitle id="dlg-exito">
-          <Stack direction="row" spacing={1} alignItems="center">
-            <CheckCircleIcon color="success" />
-            Compra aplicada
-          </Stack>
-        </DialogTitle>
+      {/* Ticket post-compra (aplicada o rechazada) */}
+      <Dialog open={fase.tipo === "exito"} aria-labelledby="dlg-ticket" maxWidth="sm" fullWidth>
         {fase.tipo === "exito" && (
           <>
-            <DialogContent>
-              <DialogContentText component="div">
-                <Typography variant="body1" sx={{ mb: 1 }}>
-                  {producto.descripcion} por{" "}
-                  <strong>{formatMoney(fase.transaccion.monto, fase.transaccion.moneda)}</strong>.
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Numero de autorizacion:{" "}
-                  <strong>{fase.transaccion.numAutorizacion ?? "-"}</strong>
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Referencia: {fase.transaccion.referenciaOperacion}
-                </Typography>
-              </DialogContentText>
+            <DialogContent sx={{ p: 0, bgcolor: "background.default" }}>
+              <TicketCompra
+                tx={fase.transaccion}
+                descripcionProducto={producto.descripcion}
+                leyendaProducto={producto.legend}
+                pieDePagina={fase.transaccion.estado === "APLICADA"
+                  ? "Te enviamos una copia del comprobante a tu correo."
+                  : "No se realizo el cargo. Tu saldo quedo intacto."}
+              />
             </DialogContent>
             <DialogActions>
-              <Button onClick={() => router.push("/dashboard/catalogo")}>Seguir comprando</Button>
-              <Button
-                variant="contained"
-                onClick={() => router.push("/dashboard/historial")}
-              >
-                Ver en historial
-              </Button>
+              {fase.transaccion.estado === "APLICADA" ? (
+                <>
+                  <Button onClick={() => router.push("/dashboard/catalogo")}>Seguir comprando</Button>
+                  <Button variant="contained" onClick={() => router.push("/dashboard/historial")}>
+                    Ver en historial
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button onClick={() => router.push("/dashboard/catalogo")}>Volver al catalogo</Button>
+                  <Button variant="contained" onClick={volverAFormulario}>
+                    Intentar de nuevo
+                  </Button>
+                </>
+              )}
             </DialogActions>
           </>
         )}
