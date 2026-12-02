@@ -90,10 +90,11 @@ async function forward(req: NextRequest, params: Params): Promise<NextResponse> 
       requiere2FA?: boolean;
       clienteId?: number;
       correo?: string;
+      rol?: "CLIENTE" | "ADMIN";
     } | undefined;
     if (r?.token && r.expiraEn && r.clienteId && r.correo) {
       await setAccessTokenCookie(r.token, r.expiraEn);
-      await setUserInfoCookie({ correo: r.correo, clienteId: r.clienteId });
+      await setUserInfoCookie({ correo: r.correo, clienteId: r.clienteId, rol: r.rol });
       // No devolvemos el token al cliente - lo ocultamos de la respuesta
       const safeResponse = { ...r, token: undefined, preAuthToken: undefined };
       return NextResponse.json(safeResponse, { status: upstream.status });

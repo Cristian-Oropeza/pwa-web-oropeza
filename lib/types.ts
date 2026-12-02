@@ -283,3 +283,112 @@ export interface ClienteAltaResponse {
 export interface LoginResponseConRol extends LoginResponse {
   rol?: RolCliente;
 }
+
+
+// ====================== Admin: Clientes ======================
+
+import type {
+  EstadoCivil as EstadoCivil2,
+  Nacionalidad as Nacionalidad2,
+  Ocupacion as Ocupacion2,
+  RangoIngreso as RangoIngreso2,
+  Sexo as Sexo2,
+} from "@/lib/catalogos";
+
+export interface ClienteResumenResponse {
+  id: number;
+  nombreCompleto: string;
+  curp: string;
+  rfc: string;
+  correo: string;
+  activo: boolean;
+  fechaCreacion: string;
+}
+
+export interface ClienteConsultaRequest {
+  id?: number;
+  curp?: string;
+  rfc?: string;
+  correo?: string;
+  numeroCuenta?: string;
+  nombre?: string;
+  apellidoPaterno?: string;
+  apellidoMaterno?: string;
+  activo?: boolean;
+  fechaDesde?: string;
+  fechaHasta?: string;
+  paginacion?: PaginacionRequest;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface DomicilioResponse {
+  id: number;
+  calle: string;
+  numeroExterior: string;
+  numeroInterior: string | null;
+  colonia: string;
+  municipio: string;
+  estado: string;
+  codigoPostal: string;
+  pais: "MEXICO" | "COLOMBIA" | "ESPANA";
+}
+
+export interface ClienteFullResponse {
+  id: number;
+  nombre: string;
+  segundoNombre: string | null;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+  nombreCompleto: string;
+  fechaNacimiento: string;
+  curp: string;
+  rfc: string;
+  sexo: Sexo2;
+  nacionalidad: Nacionalidad2;
+  estadoCivil: EstadoCivil2;
+  correo: string;
+  telefonoMovil: string;
+  telefonoAlterno: string | null;
+  ocupacion: Ocupacion2;
+  empresa: string | null;
+  rangoIngreso: RangoIngreso2;
+  rol: "CLIENTE" | "ADMIN";
+  activo: boolean;
+  fechaCreacion: string;
+  fechaActualizacion: string;
+  domicilio: DomicilioResponse | null;
+  cuentas: CuentaResponse[];
+}
+
+export interface ClienteUpdateRequest {
+  id: number;
+  nombre?: string;
+  segundoNombre?: string | null;
+  apellidoPaterno?: string;
+  apellidoMaterno?: string;
+  sexo?: Sexo2;
+  nacionalidad?: Nacionalidad2;
+  estadoCivil?: EstadoCivil2;
+  correo?: string;
+  telefonoMovil?: string;
+  telefonoAlterno?: string | null;
+  ocupacion?: Ocupacion2;
+  empresa?: string | null;
+  rangoIngreso?: RangoIngreso2;
+  domicilio?: Partial<DomicilioDto>;
+}
+
+export interface CuentaUpdateRequest {
+  numeroCuenta: string;
+  estatus: "ACTIVA" | "INACTIVA" | "BLOQUEADA" | "CANCELADA";
+  saldo?: number;
+}

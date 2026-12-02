@@ -10,6 +10,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { CatalogoProducto } from "@/lib/types";
 import { formatMoney } from "@/lib/format";
+import ProductoLogo from "./ProductoLogo";
 
 interface Props {
   producto: CatalogoProducto;
@@ -46,6 +47,17 @@ export default function ProductoCard({ producto }: Props) {
         sx={{ flexGrow: 1, display: "flex", alignItems: "stretch", p: 0 }}
       >
         <CardContent sx={{ flexGrow: 1, width: "100%" }}>
+          <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1.5 }}>
+            <ProductoLogo
+              idProducto={producto.idProducto}
+              idServicio={producto.idServicio}
+              size={44}
+              radius={10}
+            />
+            <Typography variant="overline" color="text.secondary" noWrap>
+              {producto.idServicio}
+            </Typography>
+          </Stack>
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }} flexWrap="wrap">
             <Chip
               label={producto.idServicio}

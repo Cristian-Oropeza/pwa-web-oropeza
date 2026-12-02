@@ -6,15 +6,28 @@ import Button from "@mui/material/Button";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import SecurityIcon from "@mui/icons-material/Security";
+import PageHeader from "@/components/common/PageHeader";
+import MisDatosForm from "@/components/perfil/MisDatosForm";
 
+/**
+ * Perfil del cliente: primero los datos personales editables (telefono y
+ * seccion laboral), luego la administracion del 2FA. La idea es que el usuario
+ * entre a actualizar su contacto rapido y solo si de verdad quiere, baje al
+ * 2FA (que ya esta configurado para el momento en que llega aqui).
+ */
 export default function PerfilPage() {
   return (
     <Stack spacing={3}>
-      <Typography variant="h4" component="h1" fontWeight={700}>
-        Mi perfil
-      </Typography>
+      <PageHeader
+        title="Mi perfil"
+        subtitle="Revisa y actualiza tu informacion"
+        crumbs={[{ label: "Inicio", href: "/dashboard" }, { label: "Perfil" }]}
+        backHref="/dashboard"
+      />
 
-      <Card>
+      <MisDatosForm />
+
+      <Card variant="outlined">
         <CardContent>
           <Stack direction="row" spacing={2} alignItems="center">
             <SecurityIcon color="primary" fontSize="large" />
@@ -23,20 +36,14 @@ export default function PerfilPage() {
                 Autenticacion en dos pasos (2FA)
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Protege tu cuenta exigiendo un codigo de 6 digitos al iniciar sesion.
+                Revisa el estado de tu segundo factor, consulta codigos de
+                respaldo o re-escanea el QR si cambiaste de dispositivo.
               </Typography>
             </div>
           </Stack>
         </CardContent>
         <CardActions>
-          <Button
-            component={Link}
-            href="/perfil/2fa"
-            variant="contained"
-            size="medium"
-          >
-            Administrar 2FA
-          </Button>
+          <Button component={Link} href="/perfil/2fa">Abrir 2FA</Button>
         </CardActions>
       </Card>
     </Stack>

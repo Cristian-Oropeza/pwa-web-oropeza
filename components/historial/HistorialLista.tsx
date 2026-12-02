@@ -25,6 +25,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import ProductoLogo from "@/components/catalogo/ProductoLogo";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { apiPost } from "@/lib/api-client";
 import { formatDateTime, formatMoney } from "@/lib/format";
@@ -153,7 +154,15 @@ export default function HistorialLista() {
                   <TableRow key={c.id} hover>
                     <TableCell>{formatDateTime(c.fechaConfirmacion)}</TableCell>
                     <TableCell>
-                      <Chip label={c.idServicio} size="small" variant="outlined" />
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <ProductoLogo
+                          idProducto={c.idProducto}
+                          idServicio={c.idServicio}
+                          size={28}
+                          radius={6}
+                        />
+                        <Chip label={c.idServicio} size="small" variant="outlined" />
+                      </Stack>
                     </TableCell>
                     <TableCell>{c.idProducto}</TableCell>
                     <TableCell>{c.telefono ?? "-"}</TableCell>

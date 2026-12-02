@@ -5,6 +5,7 @@ import Link from "next/link";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
+import ProductoLogo from "./ProductoLogo";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -129,15 +130,25 @@ export default function ProductoDetalle({ id }: Props) {
 
       <Card variant="outlined">
         <CardContent>
-          <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap">
-            <Chip label={producto.idServicio} color="primary" variant="outlined" />
-            <Chip label={esPrecioFijo ? "Precio fijo" : "Monto abierto"} />
-            {!producto.activo && <Chip label="Inactivo" color="warning" />}
+          <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
+            <ProductoLogo
+              idProducto={producto.idProducto}
+              idServicio={producto.idServicio}
+              size={88}
+              radius={14}
+            />
+            <Stack spacing={0.5} sx={{ flexGrow: 1 }}>
+              <Stack direction="row" spacing={1} flexWrap="wrap">
+                <Chip label={producto.idServicio} color="primary" variant="outlined" size="small" />
+                <Chip label={esPrecioFijo ? "Precio fijo" : "Monto abierto"} size="small" />
+                {!producto.activo && <Chip label="Inactivo" color="warning" size="small" />}
+              </Stack>
+              <Typography variant="h4" component="h1" fontWeight={700}>
+                {producto.descripcion}
+              </Typography>
+            </Stack>
           </Stack>
 
-          <Typography variant="h4" component="h1" fontWeight={700} sx={{ mb: 0.5 }}>
-            {producto.descripcion}
-          </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             Codigo del producto: {producto.idProducto}
           </Typography>

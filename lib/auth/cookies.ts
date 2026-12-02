@@ -34,7 +34,11 @@ export async function setPreAuthTokenCookie(token: string, expiraEnSeg = 300) {
 }
 
 /** Info publica del usuario (correo, clienteId) - NO es httpOnly porque el UI la necesita. */
-export async function setUserInfoCookie(info: { correo: string; clienteId: number }) {
+export async function setUserInfoCookie(info: {
+  correo: string;
+  clienteId: number;
+  rol?: "CLIENTE" | "ADMIN";
+}) {
   const store = await cookies();
   store.set(COOKIE_USER_INFO, JSON.stringify(info), {
     secure: process.env.NODE_ENV === "production",

@@ -28,6 +28,8 @@ import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { apiPost } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/store/auth-store";
+import { readUserInfoCookie } from "@/lib/cookies-client";
+import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 
 const DRAWER_WIDTH = 240;
 
@@ -60,8 +62,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const clear = useAuthStore((s) => s.clear);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [checandoTotp, setChecandoTotp] = useState(true);
+  const [esAdmin, setEsAdmin] = useState(false);
 
   const enSetup2FA = useMemo(() => pathname.startsWith("/perfil/2fa"), [pathname]);
+
+  // Leer rol del cliente al montar para decidir si mostramos el menu Admin.
+  useEffect(() => {
+    const info = readUserInfoCookie();
+    setEsAdmin(info?.rol === "ADMIN");
+  }, [pathname]);
 
   // Guard 2FA: bloquea el render hasta confirmar status.
   useEffect(() => {
@@ -109,7 +118,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </Toolbar>
       <Divider />
       <List sx={{ flexGrow: 1 }}>
-        {NAV_ITEMS.map((item) => (
+        {[
+          ...NAV_ITEMS,
+          ...(esAdmin ? [{ label: "Admin", href: "/admin", icon: <AdminPanelSettingsIcon /> }] : [])
+        ].map((item) => (
           <ListItem key={item.href} disablePadding>
             <ListItemButton
               component={Link}

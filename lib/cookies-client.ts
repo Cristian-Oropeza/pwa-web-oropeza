@@ -1,18 +1,20 @@
 /**
- * Lector de cookies no-httpOnly del lado del cliente. Hoy solo lo usamos
- * para pwa_user_info (correo + clienteId), que el proxy setea al login
- * sin httpOnly a proposito para que el UI pueda leerla.
+ * Lector de cookies no-httpOnly del lado del cliente. Usado para pwa_user_info
+ * (correo + clienteId + rol), que el proxy setea al login sin httpOnly a
+ * proposito para que el UI pueda leer el rol y decidir si mostrar el menu Admin.
  *
- * El access token SI es httpOnly y nunca es accesible desde JS: no intentar
- * leerlo aqui.
+ * El access token SI es httpOnly y nunca es accesible desde JS.
  */
 "use client";
 
 const COOKIE_USER_INFO = "pwa_user_info";
 
+export type RolCliente = "CLIENTE" | "ADMIN";
+
 export interface UserInfoCookie {
   correo: string;
   clienteId: number;
+  rol?: RolCliente;
 }
 
 export function readUserInfoCookie(): UserInfoCookie | null {
@@ -30,7 +32,9 @@ export function readUserInfoCookie(): UserInfoCookie | null {
       typeof parsed.clienteId === "number" &&
       Number.isInteger(parsed.clienteId)
     ) {
-      return { correo: parsed.correo, clienteId: parsed.clienteId };
+      const rol: RolCliente | undefined =
+        parsed.rol === "ADMIN" || parsed.rol === "CLIENTE" ? parsed.rol : undefined;
+      return { correo: parsed.correo, clienteId: parsed.clienteId, rol };
     }
     return null;
   } catch {

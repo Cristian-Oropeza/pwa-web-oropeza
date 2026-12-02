@@ -36,6 +36,23 @@ export function middleware(req: NextRequest) {
   if (!hasAccess) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
+
+  // /admin/*: requiere ademas rol ADMIN.
+  // Leemos la cookie pwa_user_info (no httpOnly) que setea el proxy al login.
+  if (pathname.startsWith("/admin")) {
+    const userInfo = req.cookies.get("pwa_user_info")?.value;
+    let esAdmin = false;
+    if (userInfo) {
+      try {
+        const parsed = JSON.parse(userInfo) as { rol?: string };
+        esAdmin = parsed.rol === "ADMIN";
+      } catch { esAdmin = false; }
+    }
+    if (!esAdmin) {
+      return NextResponse.redirect(new URL("/dashboard", req.url));
+    }
+  }
+
   return NextResponse.next();
 }
 
