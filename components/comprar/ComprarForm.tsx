@@ -536,9 +536,14 @@ export default function ComprarForm({ productoId }: Props) {
                     label="Telefono"
                     placeholder="5512345678"
                     value={telefono}
-                    onChange={(e) =>
-                      setTelefono(e.target.value.replace(/[^0-9#]/g, "").slice(0, 11))
-                    }
+                    onChange={(e) => {
+                      // Permitimos 11 chars solo cuando empieza con "#" (canjeables);
+                      // en el caso normal, limitamos a 10 digitos exactos para evitar
+                      // que el usuario escriba uno de mas.
+                      const limpio = e.target.value.replace(/[^0-9#]/g, "");
+                      const max = limpio.startsWith("#") ? 11 : 10;
+                      setTelefono(limpio.slice(0, max));
+                    }}
                     disabled={operando}
                     inputProps={{ inputMode: "tel", "aria-label": "Numero de telefono de 10 digitos" }}
                     helperText="10 digitos del numero a recargar"
