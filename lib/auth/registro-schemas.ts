@@ -47,7 +47,12 @@ const soloLetrasOpcional = /^[A-Za-zÁÉÍÓÚÑáéíóúñ ]*$/;
 // --- Paso 1: datos personales --------------------------------------------
 export const paso1Schema = z.object({
   nombre: z.string().trim().min(2, "Minimo 2 caracteres").max(50).regex(soloLetras, "Solo letras y espacios"),
-  segundoNombre: z.string().trim().max(50).regex(soloLetrasOpcional, "Solo letras y espacios").optional().or(z.literal("")),
+  // Segundo nombre: opcional, pero si viene se valida igual que el primer nombre
+  // (minimo 2 chars, max 50, solo letras + espacios). Si queda vacio pasa.
+  segundoNombre: z.string().trim().max(50, "Maximo 50 caracteres")
+    .refine((v) => v === "" || v.length >= 2, "Minimo 2 caracteres")
+    .refine((v) => v === "" || soloLetras.test(v), "Solo letras y espacios")
+    .optional().or(z.literal("")),
   apellidoPaterno: z.string().trim().min(2).max(50).regex(soloLetras, "Solo letras y espacios"),
   apellidoMaterno: z.string().trim().min(2).max(50).regex(soloLetras, "Solo letras y espacios"),
   fechaNacimiento: z.string().trim().min(1, "La fecha de nacimiento es obligatoria")
